@@ -1,0 +1,153 @@
+{
+  "name": "Domain Intel — Batch AI-Readiness & Tech-Stack Audit",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Batch AI-Readiness & Tech-Stack Audit (Free Template)\nAudits up to 50 domains in parallel for **AI-Readiness** (`llms.txt`, `openapi.json`, `sitemapUrlCount`), **Tech Stack**, and **Key Pages (`/pricing`, `/careers`)**.\n\n### Setup\nSet `RAPIDAPI_KEY` in n8n environment variables, or point the HTTP node to your self-hosted Cloudflare Worker.",
+        "height": 200,
+        "width": 440
+      },
+      "id": "sticky-batch",
+      "name": "Batch Audit Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 40]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "batch-targets",
+              "name": "targets",
+              "value": "={{ ['stripe.com', 'vercel.com', 'cloudflare.com'] }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "set-targets",
+      "name": "Set Target Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://domain-intel2.p.rapidapi.com/v1/analyze/batch",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "domain-intel2.p.rapidapi.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: $json.targets, concurrency: 5 }) }}"
+      },
+      "id": "http-batch-intel",
+      "name": "Batch Analyze (Domain Intel)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 320]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "id": "split-batch-results",
+      "name": "Split Batch Results",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "b1", "name": "target", "value": "={{ $json.target }}", "type": "string" },
+            { "id": "b2", "name": "ok", "value": "={{ $json.ok }}", "type": "boolean" },
+            { "id": "b3", "name": "aiReadinessScore", "value": "={{ $json.data?.signals?.aiReadinessScore ?? 0 }}", "type": "number" },
+            { "id": "b4", "name": "isHiring", "value": "={{ $json.data?.signals?.isHiring ?? false }}", "type": "boolean" },
+            { "id": "b5", "name": "hasPricingPage", "value": "={{ $json.data?.signals?.hasPricingPage ?? false }}", "type": "boolean" },
+            { "id": "b6", "name": "isEnterpriseEmail", "value": "={{ $json.data?.signals?.isEnterpriseEmail ?? false }}", "type": "boolean" },
+            { "id": "b7", "name": "techStack", "value": "={{ ($json.data?.http?.techStack || []).join(', ') }}", "type": "string" },
+            { "id": "b8", "name": "llmsTxt", "value": "={{ $json.data?.discovery?.llmsTxt ?? false }}", "type": "boolean" },
+            { "id": "b9", "name": "openApiJson", "value": "={{ $json.data?.discovery?.openApiJson ?? false }}", "type": "boolean" },
+            { "id": "b10", "name": "sitemapUrlCount", "value": "={{ $json.data?.discovery?.sitemapUrlCount ?? 0 }}", "type": "number" },
+            { "id": "b11", "name": "error", "value": "={{ $json.error || '' }}", "type": "string" }
+          ]
+        }
+      },
+      "id": "format-batch-audit",
+      "name": "Format AI-Readiness Audit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1120, 320]
+    },
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "On Batch Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "batch-err",
+              "name": "errorSummary",
+              "value": "={{ 'Domain Intel batch failed: ' + ($json.execution?.error?.message || 'Unknown error') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "format-batch-error",
+      "name": "Format Batch Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 560]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [[{ "node": "Set Target Domains", "type": "main", "index": 0 }]]
+    },
+    "Set Target Domains": {
+      "main": [[{ "node": "Batch Analyze (Domain Intel)", "type": "main", "index": 0 }]]
+    },
+    "Batch Analyze (Domain Intel)": {
+      "main": [[{ "node": "Split Batch Results", "type": "main", "index": 0 }]]
+    },
+    "Split Batch Results": {
+      "main": [[{ "node": "Format AI-Readiness Audit", "type": "main", "index": 0 }]]
+    },
+    "On Batch Error": {
+      "main": [[{ "node": "Format Batch Error", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

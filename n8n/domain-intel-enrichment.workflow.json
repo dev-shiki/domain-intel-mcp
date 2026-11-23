@@ -1,0 +1,142 @@
+{
+  "name": "Domain Intel — Company, Tech-Stack & AI-Readiness Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Domain Intel Enrichment (Free Template)\nExtracts **Brand Metadata, Social Links, Public Contacts, Tech Stack, Key Pages (`/pricing`, `/careers`, `/docs`), and AI-Readiness (`/llms.txt`, `/openapi.json`, sitemap count)**.\n\n### Setup\n1. Subscribe on RapidAPI (`domain-intel`) and set `RAPIDAPI_KEY` in n8n environment variables.\n2. Replace `stripe.com` or wire a Google Sheet / CRM Webhook trigger.",
+        "height": 220,
+        "width": 440
+      },
+      "id": "sticky-setup",
+      "name": "Setup & Funnel Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 40]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "target-domain",
+              "name": "target",
+              "value": "stripe.com",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "set-target",
+      "name": "Set Target Domain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://domain-intel2.p.rapidapi.com/v1/analyze",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "={{ $env.RAPIDAPI_KEY }}"
+            },
+            {
+              "name": "x-rapidapi-host",
+              "value": "domain-intel2.p.rapidapi.com"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ target: $json.target }) }}"
+      },
+      "id": "http-domain-intel",
+      "name": "Analyze Domain (Domain Intel)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "domain", "value": "={{ $json.domain }}", "type": "string" },
+            { "id": "f2", "name": "brandTitle", "value": "={{ $json.html.og.siteName || $json.html.title }}", "type": "string" },
+            { "id": "f3", "name": "techStack", "value": "={{ $json.http.techStack.join(', ') }}", "type": "string" },
+            { "id": "f4", "name": "emails", "value": "={{ $json.html.emails.join(', ') }}", "type": "string" },
+            { "id": "f5", "name": "socials", "value": "={{ JSON.stringify($json.html.socialLinks) }}", "type": "string" },
+            { "id": "f6", "name": "pricingUrl", "value": "={{ $json.html.keyPages.pricing || '' }}", "type": "string" },
+            { "id": "f7", "name": "careersUrl", "value": "={{ $json.html.keyPages.careers || '' }}", "type": "string" },
+            { "id": "f8", "name": "llmsTxt", "value": "={{ $json.discovery.llmsTxt }}", "type": "boolean" },
+            { "id": "f9", "name": "openApiJson", "value": "={{ $json.discovery.openApiJson }}", "type": "boolean" },
+            { "id": "f10", "name": "sitemapUrlCount", "value": "={{ $json.discovery.sitemapUrlCount || 0 }}", "type": "number" },
+            { "id": "f11", "name": "aiReadinessScore", "value": "={{ $json.signals.aiReadinessScore }}", "type": "number" },
+            { "id": "f12", "name": "isHiring", "value": "={{ $json.signals.isHiring }}", "type": "boolean" },
+            { "id": "f13", "name": "hasPricingPage", "value": "={{ $json.signals.hasPricingPage }}", "type": "boolean" },
+            { "id": "f14", "name": "isEnterpriseEmail", "value": "={{ $json.signals.isEnterpriseEmail }}", "type": "boolean" }
+          ]
+        }
+      },
+      "id": "format-lead",
+      "name": "Format Company & AI-Readiness",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [920, 320]
+    },
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "On Enrichment Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-msg",
+              "name": "errorSummary",
+              "value": "={{ 'Domain Intel failed: ' + ($json.execution?.error?.message || 'Unknown error') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "format-error",
+      "name": "Format Error Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 560]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [[{ "node": "Set Target Domain", "type": "main", "index": 0 }]]
+    },
+    "Set Target Domain": {
+      "main": [[{ "node": "Analyze Domain (Domain Intel)", "type": "main", "index": 0 }]]
+    },
+    "Analyze Domain (Domain Intel)": {
+      "main": [[{ "node": "Format Company & AI-Readiness", "type": "main", "index": 0 }]]
+    },
+    "On Enrichment Error": {
+      "main": [[{ "node": "Format Error Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -3,8 +3,13 @@
 [![RapidAPI](https://img.shields.io/badge/RapidAPI-Domain%20Intel-0055FF?style=flat-square)](https://rapidapi.com/shikiv-ZkrHCuwAa/api/domain-intel2)
 [![Apify](https://img.shields.io/badge/Apify-Actor-97D700?style=flat-square)](https://apify.com/shikitoka/domain-intel-enrichment)
 [![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-7C3AED?style=flat-square)](https://mcp-domain-intel.nandaleoardana.workers.dev/mcp)
+[![Live Checker](https://img.shields.io/badge/Live%20Demo-Web%20Checker-10B981?style=flat-square)](https://rapidapi-domain-intel.nandaleoardana.workers.dev/)
 
 Lightweight domain enrichment for **B2B Lead Research, Tech-Stack Detection, and AI-Readiness Audits** — powered by a private edge engine (no headless browser overhead).
+
+> **Try it live**: [Interactive Domain & AI-Readiness Checker](https://rapidapi-domain-intel.nandaleoardana.workers.dev/?domain=stripe.com)  
+> **Embeddable SVG Badge**: `![AI Readiness](https://rapidapi-domain-intel.nandaleoardana.workers.dev/badge/YOURDOMAIN.com.svg)`  
+> [![AI Readiness](https://rapidapi-domain-intel.nandaleoardana.workers.dev/badge/stripe.com.svg)](https://rapidapi-domain-intel.nandaleoardana.workers.dev/?domain=stripe.com)
 
 ## What It Extracts
 

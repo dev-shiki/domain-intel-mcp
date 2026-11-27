@@ -1,44 +1,113 @@
 {
-  "name": "Domain Intel — Batch AI-Readiness & Tech-Stack Audit",
+  "name": "Weekly Competitive Intelligence & AI-Readiness Radar (Domain Intel Batch)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Batch AI-Readiness & Tech-Stack Audit (Free Template)\nAudits up to 50 domains in parallel for **AI-Readiness** (`llms.txt`, `openapi.json`, `sitemapUrlCount`), **Tech Stack**, and **Key Pages (`/pricing`, `/careers`)**.\n\n### Setup\nSet `RAPIDAPI_KEY` in n8n environment variables, or point the HTTP node to your self-hosted Cloudflare Worker.",
-        "height": 200,
-        "width": 440
+        "content": "## 📊 Weekly Competitive & AI-Readiness Radar\n\nAudits up to **50 competitor or target account domains in parallel** every Monday, grades their **AI-Readiness (`/llms.txt`, `/openapi.json`, sitemap scale)** and **Tech Stack**, appends historical snapshots to Google Sheets, and posts an **Executive Digest** to Slack & Gmail.\n\n### Setup\n1. Set `RAPIDAPI_KEY` in n8n Environment Variables (subscribe to `domain-intel` on RapidAPI).\n2. Connect **Google Sheets** with two tabs: `Watchlist` (column `domain`) and `Weekly_Snapshots`.\n3. Connect **Slack** (`#competitive-intel`) and **Gmail** for executive summaries.",
+        "height": 280,
+        "width": 520,
+        "color": 4
       },
-      "id": "sticky-batch",
-      "name": "Batch Audit Guide",
+      "id": "sticky-setup",
+      "name": "Sticky Note — Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [220, 40]
-    },
-    {
-      "parameters": {},
-      "id": "manual-trigger",
-      "name": "When clicking 'Test workflow'",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [240, 320]
+      "position": [80, -120]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "content": "## 1. Scheduled Watchlist Loader\nTriggers every Monday at 08:00 (or manually), loads target domains from Google Sheets, deduplicates, and packages up to 50 domains per batch request.",
+        "height": 150,
+        "width": 620,
+        "color": 5
+      },
+      "id": "sticky-load",
+      "name": "Sticky Note — Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, 200]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parallel Batch Analysis & Grading\nRuns a single high-throughput call to **`/v1/analyze/batch`**, splits per-domain results, filters failures, and assigns an **A–F AI-Readiness Grade** with actionable gaps.",
+        "height": 150,
+        "width": 680,
+        "color": 6
+      },
+      "id": "sticky-analyze",
+      "name": "Sticky Note — Batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Historical Tracking & Executive Digest\nAppends every audited domain to `Weekly_Snapshots`, then compiles a single portfolio digest (average score, top AI-ready competitors, hiring surges) and posts to Slack + Gmail.",
+        "height": 150,
+        "width": 660,
+        "color": 7
+      },
+      "id": "sticky-report",
+      "name": "Sticky Note — Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1460, 200]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
             {
-              "id": "batch-targets",
-              "name": "targets",
-              "value": "={{ ['stripe.com', 'vercel.com', 'cloudflare.com'] }}",
-              "type": "array"
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8
             }
           ]
         }
       },
-      "id": "set-targets",
-      "name": "Set Target Domains",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [460, 320]
+      "id": "schedule-weekly",
+      "name": "Every Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [100, 420]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Run Audit Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [100, 620]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-watchlist",
+      "name": "Google Sheets — Read Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [340, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const domains = Array.from(new Set(\n  items\n    .map((i) => String(i.json.domain || i.json.target || '').trim().toLowerCase())\n    .map((d) => d.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0])\n    .filter((d) => /^[a-z0-9.-]+\\.[a-z]{2,}$/.test(d))\n));\n\nconst targets = domains.length > 0 ? domains.slice(0, 50) : ['stripe.com', 'vercel.com', 'cloudflare.com'];\nreturn [{ json: { targets, totalTargets: targets.length, auditedAt: new Date().toISOString() } }];"
+      },
+      "id": "code-chunk-targets",
+      "name": "Deduplicate & Pack Batch (Max 50)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [580, 500]
     },
     {
       "parameters": {
@@ -59,13 +128,19 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ targets: $json.targets, concurrency: 5 }) }}"
+        "jsonBody": "={{ JSON.stringify({ targets: $json.targets, concurrency: 5 }) }}",
+        "options": {
+          "timeout": 45000
+        }
       },
       "id": "http-batch-intel",
       "name": "Batch Analyze (Domain Intel)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [680, 320]
+      "position": [820, 500],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -76,31 +151,83 @@
       "name": "Split Batch Results",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
-      "position": [900, 320]
+      "position": [1040, 500]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            { "id": "b1", "name": "target", "value": "={{ $json.target }}", "type": "string" },
-            { "id": "b2", "name": "ok", "value": "={{ $json.ok }}", "type": "boolean" },
-            { "id": "b3", "name": "aiReadinessScore", "value": "={{ $json.data?.signals?.aiReadinessScore ?? 0 }}", "type": "number" },
-            { "id": "b4", "name": "isHiring", "value": "={{ $json.data?.signals?.isHiring ?? false }}", "type": "boolean" },
-            { "id": "b5", "name": "hasPricingPage", "value": "={{ $json.data?.signals?.hasPricingPage ?? false }}", "type": "boolean" },
-            { "id": "b6", "name": "isEnterpriseEmail", "value": "={{ $json.data?.signals?.isEnterpriseEmail ?? false }}", "type": "boolean" },
-            { "id": "b7", "name": "techStack", "value": "={{ ($json.data?.http?.techStack || []).join(', ') }}", "type": "string" },
-            { "id": "b8", "name": "llmsTxt", "value": "={{ $json.data?.discovery?.llmsTxt ?? false }}", "type": "boolean" },
-            { "id": "b9", "name": "openApiJson", "value": "={{ $json.data?.discovery?.openApiJson ?? false }}", "type": "boolean" },
-            { "id": "b10", "name": "sitemapUrlCount", "value": "={{ $json.data?.discovery?.sitemapUrlCount ?? 0 }}", "type": "number" },
-            { "id": "b11", "name": "error", "value": "={{ $json.error || '' }}", "type": "string" }
-          ]
-        }
+        "jsCode": "const auditedAt = $('Deduplicate & Pack Batch (Max 50)').first().json.auditedAt;\n\nreturn items.map((item) => {\n  const r = item.json;\n  const data = r.data || {};\n  const score = Number(data.signals?.aiReadinessScore ?? 0);\n  const grade = score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 30 ? 'D' : 'F';\n  const llmsTxt = Boolean(data.discovery?.llmsTxt);\n  const openApiJson = Boolean(data.discovery?.openApiJson);\n  const isHiring = Boolean(data.signals?.isHiring);\n  const techStack = Array.isArray(data.http?.techStack) ? data.http.techStack.join(', ') : '';\n\n  const gaps = [];\n  if (!llmsTxt) gaps.push('Missing /llms.txt');\n  if (!openApiJson) gaps.push('Missing /openapi.json');\n  if (!data.signals?.hasPricingPage) gaps.push('No public pricing page');\n\n  return {\n    json: {\n      auditedAt,\n      domain: r.target,\n      ok: Boolean(r.ok),\n      aiReadinessScore: score,\n      grade,\n      llmsTxt,\n      openApiJson,\n      sitemapUrlCount: Number(data.discovery?.sitemapUrlCount ?? 0),\n      isHiring,\n      isEnterpriseEmail: Boolean(data.signals?.isEnterpriseEmail),\n      techStack,\n      gaps: gaps.join('; ') || 'None',\n      error: r.error || ''\n    }\n  };\n});"
       },
-      "id": "format-batch-audit",
-      "name": "Format AI-Readiness Audit",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [1120, 320]
+      "id": "code-grade",
+      "name": "Grade AI-Readiness & Gaps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, 500]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Weekly_Snapshots",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "sheets-append-snapshot",
+      "name": "Google Sheets — Save Weekly Snapshot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1520, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = items.map((i) => i.json).filter((r) => r.ok);\nconst avgScore = rows.length ? Math.round(rows.reduce((s, r) => s + r.aiReadinessScore, 0) / rows.length) : 0;\nconst sorted = [...rows].sort((a, b) => b.aiReadinessScore - a.aiReadinessScore);\nconst top3 = sorted.slice(0, 3).map((r) => `• ${r.domain}: ${r.aiReadinessScore}/100 (Grade ${r.grade})`).join('\\n');\nconst hiring = rows.filter((r) => r.isHiring).map((r) => r.domain).join(', ') || 'None detected';\nconst missingLlms = rows.filter((r) => !r.llmsTxt).length;\n\nconst summaryText = [\n  `📊 *Weekly AI-Readiness & Competitive Radar*`,\n  `Audited: *${rows.length}* domains | Portfolio Avg: *${avgScore}/100* | Missing /llms.txt: *${missingLlms}*`,\n  ``,\n  `*🏆 Top Performers:*`,\n  top3 || 'No successful rows',\n  ``,\n  `*📈 Active Hiring Signals:* ${hiring}`\n].join('\\n');\n\nreturn [{ json: { auditedCount: rows.length, avgScore, missingLlms, summaryText } }];"
+      },
+      "id": "code-digest",
+      "name": "Compile Executive Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 620]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ $json.summaryText }}",
+        "otherOptions": {}
+      },
+      "id": "slack-digest",
+      "name": "Slack — Post Weekly Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1780, 560]
+    },
+    {
+      "parameters": {
+        "sendTo": "leadership@yourcompany.com",
+        "subject": "={{ `Weekly AI-Readiness Radar — Avg Score ${$json.avgScore}/100 (${$json.auditedCount} Domains)` }}",
+        "emailType": "text",
+        "message": "={{ $json.summaryText }}",
+        "options": {}
+      },
+      "id": "gmail-digest",
+      "name": "Gmail — Send Executive Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1780, 740]
     },
     {
       "parameters": {},
@@ -108,43 +235,63 @@
       "name": "On Batch Error",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [240, 560]
+      "position": [100, 860]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "batch-err",
-              "name": "errorSummary",
-              "value": "={{ 'Domain Intel batch failed: ' + ($json.execution?.error?.message || 'Unknown error') }}",
-              "type": "string"
-            }
-          ]
-        }
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ `⚠️ *Weekly Radar Batch Failed*\\nError: ${$json.execution?.error?.message || 'Unknown error'}` }}",
+        "otherOptions": {}
       },
-      "id": "format-batch-error",
-      "name": "Format Batch Error",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [460, 560]
+      "id": "slack-batch-error",
+      "name": "Slack — Alert Batch Failure",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [360, 860]
     }
   ],
   "connections": {
-    "When clicking 'Test workflow'": {
-      "main": [[{ "node": "Set Target Domains", "type": "main", "index": 0 }]]
+    "Every Monday 08:00": {
+      "main": [[{ "node": "Google Sheets — Read Watchlist", "type": "main", "index": 0 }]]
     },
-    "Set Target Domains": {
+    "Run Audit Manually": {
+      "main": [[{ "node": "Google Sheets — Read Watchlist", "type": "main", "index": 0 }]]
+    },
+    "Google Sheets — Read Watchlist": {
+      "main": [[{ "node": "Deduplicate & Pack Batch (Max 50)", "type": "main", "index": 0 }]]
+    },
+    "Deduplicate & Pack Batch (Max 50)": {
       "main": [[{ "node": "Batch Analyze (Domain Intel)", "type": "main", "index": 0 }]]
     },
     "Batch Analyze (Domain Intel)": {
       "main": [[{ "node": "Split Batch Results", "type": "main", "index": 0 }]]
     },
     "Split Batch Results": {
-      "main": [[{ "node": "Format AI-Readiness Audit", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Grade AI-Readiness & Gaps", "type": "main", "index": 0 }]]
+    },
+    "Grade AI-Readiness & Gaps": {
+      "main": [
+        [
+          { "node": "Google Sheets — Save Weekly Snapshot", "type": "main", "index": 0 },
+          { "node": "Compile Executive Digest", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Compile Executive Digest": {
+      "main": [
+        [
+          { "node": "Slack — Post Weekly Digest", "type": "main", "index": 0 },
+          { "node": "Gmail — Send Executive Report", "type": "main", "index": 0 }
+        ]
+      ]
     },
     "On Batch Error": {
-      "main": [[{ "node": "Format Batch Error", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Slack — Alert Batch Failure", "type": "main", "index": 0 }]]
     }
   },
   "settings": {

@@ -1,44 +1,149 @@
 {
-  "name": "Domain Intel — Company, Tech-Stack & AI-Readiness Enrichment",
+  "name": "Autonomous B2B Lead Enrichment, ICP Scoring & Tiered Slack/CRM Router (Domain Intel)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Domain Intel Enrichment (Free Template)\nExtracts **Brand Metadata, Social Links, Public Contacts, Tech Stack, Key Pages (`/pricing`, `/careers`, `/docs`), and AI-Readiness (`/llms.txt`, `/openapi.json`, sitemap count)**.\n\n### Setup\n1. Subscribe on RapidAPI (`domain-intel`) and set `RAPIDAPI_KEY` in n8n environment variables.\n2. Replace `stripe.com` or wire a Google Sheet / CRM Webhook trigger.",
-        "height": 220,
-        "width": 440
+        "content": "## 🚀 Setup & Prerequisites (2 Minutes)\n\nThis workflow automates **inbound B2B lead enrichment, tech-stack detection, AI-readiness scoring, and tiered SDR routing**.\n\n### Required Credentials & Env Vars\n1. **Domain Intel API Key (RapidAPI):** Subscribe to [Domain Intel on RapidAPI](https://rapidapi.com) and set `RAPIDAPI_KEY` in n8n Environment Variables (or replace `={{ $env.RAPIDAPI_KEY }}` in the HTTP node).\n2. **Google Sheets:** Connect OAuth2 credential and create a sheet with columns:\n   `timestamp | domain | email | brand | icpScore | tier | aiReadinessScore | techStack | isHiring | pricingUrl | outreachAngle`\n3. **Slack:** Connect Slack OAuth2 credential and select your `#hot-leads` channel.\n4. **Gmail (Optional):** Connect Gmail OAuth2 for instant Hot Lead SDR briefs.\n\n### How to Test\n- Click **Test workflow** and submit the built-in **SDR Lead Intake Form**, or send a `POST` request to the **Inbound Lead Webhook** with `{\"email\":\"alex@stripe.com\",\"name\":\"Alex\"}`.",
+        "height": 340,
+        "width": 520,
+        "color": 4
       },
       "id": "sticky-setup",
-      "name": "Setup & Funnel Guide",
+      "name": "Sticky Note — Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [220, 40]
-    },
-    {
-      "parameters": {},
-      "id": "manual-trigger",
-      "name": "When clicking 'Test workflow'",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [240, 320]
+      "position": [80, -140]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "content": "## 1. Multi-Channel Lead Intake & Domain Hygiene\nAccepts leads from either a **Webhook** (CRM / Typeform / Website) or **n8n Form**.\nAutomatically extracts the company domain, normalizes URLs, and filters out personal/free email providers (`gmail.com`, `yahoo.com`, etc.) before spending API quota.",
+        "height": 170,
+        "width": 660,
+        "color": 5
+      },
+      "id": "sticky-intake",
+      "name": "Sticky Note — Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, 220]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Domain Intel Enrichment & ICP Scoring Engine\nCalls **Domain Intel `/v1/analyze`** (with 3x automatic retry) to extract:\n- Brand metadata, public contacts & social links\n- Full tech stack & enterprise email signals\n- Key conversion pages (`/pricing`, `/careers`, `/docs`)\n- AI-Readiness (`/llms.txt`, `/openapi.json`, sitemap scale)\n\nThen computes a **0–100 ICP Score**, assigns a **Hot / Warm / Cold** tier, and drafts a custom SDR outreach hook.",
+        "height": 210,
+        "width": 620,
+        "color": 6
+      },
+      "id": "sticky-enrich",
+      "name": "Sticky Note — Enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [780, 180]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Tiered Multi-Channel Routing\n- **Hot (≥75):** Instant `#hot-leads` Slack alert + SDR Email Brief + CRM Sheet log\n- **Warm (45–74):** Log to Google Sheets Nurture pipeline\n- **Cold (<45) / Free Email:** Archive cleanly without disturbing sales reps",
+        "height": 170,
+        "width": 680,
+        "color": 7
+      },
+      "id": "sticky-route",
+      "name": "Sticky Note — Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1440, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "domain-intel-inbound-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-inbound",
+      "name": "Inbound Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [100, 440],
+      "webhookId": "domain-intel-inbound-lead"
+    },
+    {
+      "parameters": {
+        "formTitle": "B2B Lead Enrichment & ICP Scorer",
+        "formDescription": "Submit a prospect email or company domain to enrich with Domain Intel and route by ICP fit.",
+        "formFields": {
+          "values": [
             {
-              "id": "target-domain",
-              "name": "target",
-              "value": "stripe.com",
-              "type": "string"
+              "fieldLabel": "Lead Name",
+              "placeholder": "Alex Rivera",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Work Email or Domain",
+              "placeholder": "alex@stripe.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Lead Source",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "Inbound Demo" },
+                  { "option": "Pricing Page" },
+                  { "option": "Outbound List" },
+                  { "option": "Partner Referral" }
+                ]
+              }
             }
           ]
-        }
+        },
+        "options": {}
       },
-      "id": "set-target",
-      "name": "Set Target Domain",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [460, 320]
+      "id": "form-trigger",
+      "name": "SDR Lead Intake Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [100, 660],
+      "webhookId": "domain-intel-sdr-form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const FREE_DOMAINS = new Set([\n  'gmail.com', 'googlemail.com', 'yahoo.com', 'outlook.com',\n  'hotmail.com', 'icloud.com', 'proton.me', 'protonmail.com', 'live.com'\n]);\n\nreturn items.map((item) => {\n  const src = item.json.body ?? item.json;\n  const leadName = String(src['Lead Name'] || src.name || 'Unknown Lead').trim();\n  const rawInput = String(src['Work Email or Domain'] || src.email || src.domain || src.target || '').trim().toLowerCase();\n  const leadSource = String(src['Lead Source'] || src.source || 'Webhook').trim();\n\n  let domain = rawInput;\n  let email = '';\n  if (rawInput.includes('@')) {\n    email = rawInput;\n    domain = rawInput.split('@')[1] || '';\n  }\n  domain = domain.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].trim();\n\n  const isValidDomain = /^[a-z0-9.-]+\\.[a-z]{2,}$/.test(domain);\n  const isFreeEmail = FREE_DOMAINS.has(domain);\n\n  return {\n    json: {\n      leadName,\n      email,\n      leadSource,\n      targetDomain: domain,\n      isValidDomain,\n      isFreeEmail,\n      shouldEnrich: isValidDomain && !isFreeEmail,\n      receivedAt: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "code-normalize",
+      "name": "Normalize & Filter Domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [340, 540]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-corp",
+              "leftValue": "={{ $json.shouldEnrich }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-corporate",
+      "name": "Corporate Domain?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [560, 540]
     },
     {
       "parameters": {
@@ -59,81 +164,247 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ target: $json.target }) }}"
+        "jsonBody": "={{ JSON.stringify({ target: $json.targetDomain }) }}",
+        "options": {
+          "timeout": 15000
+        }
       },
       "id": "http-domain-intel",
-      "name": "Analyze Domain (Domain Intel)",
+      "name": "Enrich via Domain Intel",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [680, 320]
+      "position": [820, 480],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "jsCode": "const ENTERPRISE_TECH = ['salesforce', 'hubspot', 'stripe', 'cloudflare', 'aws', 'segment', 'datadog', 'intercom', 'zendesk', 'okta', 'snowflake'];\nconst lead = $('Normalize & Filter Domain').first().json;\n\nreturn items.map((item) => {\n  const d = item.json;\n  const techStack = Array.isArray(d.http?.techStack) ? d.http.techStack : [];\n  const lowerTech = techStack.map((t) => String(t).toLowerCase());\n  const enterpriseStackHits = ENTERPRISE_TECH.filter((t) => lowerTech.some((x) => x.includes(t)));\n\n  const aiReadiness = Number(d.signals?.aiReadinessScore ?? 0);\n  const isHiring = Boolean(d.signals?.isHiring);\n  const hasPricing = Boolean(d.signals?.hasPricingPage);\n  const isEnterpriseEmail = Boolean(d.signals?.isEnterpriseEmail);\n  const llmsTxt = Boolean(d.discovery?.llmsTxt);\n  const openApiJson = Boolean(d.discovery?.openApiJson);\n  const sitemapCount = Number(d.discovery?.sitemapUrlCount ?? 0);\n\n  let icpScore = 20;\n  if (isEnterpriseEmail) icpScore += 15;\n  if (hasPricing) icpScore += 15;\n  if (isHiring) icpScore += 15;\n  if (aiReadiness >= 60) icpScore += 15;\n  else if (aiReadiness >= 30) icpScore += 8;\n  if (enterpriseStackHits.length >= 2) icpScore += 15;\n  else if (enterpriseStackHits.length === 1) icpScore += 8;\n  if (sitemapCount >= 50) icpScore += 5;\n  icpScore = Math.min(100, icpScore);\n\n  const tier = icpScore >= 75 ? 'HOT' : icpScore >= 45 ? 'WARM' : 'COLD';\n  const brand = d.html?.og?.siteName || d.html?.title || lead.targetDomain;\n  const emails = Array.isArray(d.html?.emails) ? d.html.emails.join(', ') : '';\n  const pricingUrl = d.html?.keyPages?.pricing || '';\n  const careersUrl = d.html?.keyPages?.careers || '';\n\n  const hooks = [];\n  if (isHiring) hooks.push('actively hiring (growth signal)');\n  if (!llmsTxt) hooks.push('missing /llms.txt (AI-readiness quick win)');\n  if (enterpriseStackHits.length > 0) hooks.push(`runs ${enterpriseStackHits.slice(0, 3).join(', ')}`);\n  const outreachAngle = hooks.length > 0\n    ? `Reach out to ${lead.leadName} at ${brand}: ${hooks.join(' + ')}.`\n    : `Standard discovery follow-up for ${brand} (AI-readiness ${aiReadiness}/100).`;\n\n  return {\n    json: {\n      timestamp: lead.receivedAt,\n      leadName: lead.leadName,\n      email: lead.email,\n      leadSource: lead.leadSource,\n      domain: d.domain || lead.targetDomain,\n      brand,\n      icpScore,\n      tier,\n      aiReadinessScore: aiReadiness,\n      techStack: techStack.join(', '),\n      enterpriseStackHits: enterpriseStackHits.join(', '),\n      publicEmails: emails,\n      pricingUrl,\n      careersUrl,\n      llmsTxt,\n      openApiJson,\n      sitemapUrlCount: sitemapCount,\n      isHiring,\n      hasPricingPage: hasPricing,\n      isEnterpriseEmail,\n      outreachAngle\n    }\n  };\n});"
+      },
+      "id": "code-icp-score",
+      "name": "Compute ICP Score & Outreach Hook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1080, 480]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HOT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "WARM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WARM"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "COLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "COLD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-tier",
+      "name": "Route by ICP Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1340, 480]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ `🔥 *HOT B2B LEAD (ICP ${$json.icpScore}/100)*\\n*Company:* ${$json.brand} (${$json.domain})\\n*Lead:* ${$json.leadName} (${$json.email || 'domain-only'}) via ${$json.leadSource}\\n*AI-Readiness:* ${$json.aiReadinessScore}/100 | *Hiring:* ${$json.isHiring ? 'Yes' : 'No'} | *Pricing Page:* ${$json.pricingUrl || 'None'}\\n*Tech Stack:* ${$json.techStack || 'Unknown'}\\n*Recommended Hook:* ${$json.outreachAngle}` }}",
+        "otherOptions": {}
+      },
+      "id": "slack-hot-lead",
+      "name": "Slack — Alert #hot-leads",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1640, 380]
+    },
+    {
+      "parameters": {
+        "sendTo": "sales-team@yourcompany.com",
+        "subject": "={{ `[HOT LEAD ${$json.icpScore}/100] ${$json.brand} (${$json.domain})` }}",
+        "emailType": "text",
+        "message": "={{ `New High-Intent Lead Enriched by Domain Intel\\n\\nLead: ${$json.leadName} (${$json.email})\\nCompany: ${$json.brand} (${$json.domain})\\nICP Score: ${$json.icpScore}/100 (${$json.tier})\\nAI-Readiness: ${$json.aiReadinessScore}/100 (llms.txt: ${$json.llmsTxt}, openapi.json: ${$json.openApiJson})\\nTech Stack: ${$json.techStack}\\nCareers: ${$json.careersUrl}\\nPricing: ${$json.pricingUrl}\\n\\nSuggested SDR Hook:\\n${$json.outreachAngle}` }}",
+        "options": {}
+      },
+      "id": "gmail-hot-brief",
+      "name": "Gmail — Send SDR Brief",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1900, 380]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Enriched_Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "sheets-crm-log",
+      "name": "Google Sheets — Log Enriched CRM",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1640, 560]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "f1", "name": "domain", "value": "={{ $json.domain }}", "type": "string" },
-            { "id": "f2", "name": "brandTitle", "value": "={{ $json.html.og.siteName || $json.html.title }}", "type": "string" },
-            { "id": "f3", "name": "techStack", "value": "={{ $json.http.techStack.join(', ') }}", "type": "string" },
-            { "id": "f4", "name": "emails", "value": "={{ $json.html.emails.join(', ') }}", "type": "string" },
-            { "id": "f5", "name": "socials", "value": "={{ JSON.stringify($json.html.socialLinks) }}", "type": "string" },
-            { "id": "f6", "name": "pricingUrl", "value": "={{ $json.html.keyPages.pricing || '' }}", "type": "string" },
-            { "id": "f7", "name": "careersUrl", "value": "={{ $json.html.keyPages.careers || '' }}", "type": "string" },
-            { "id": "f8", "name": "llmsTxt", "value": "={{ $json.discovery.llmsTxt }}", "type": "boolean" },
-            { "id": "f9", "name": "openApiJson", "value": "={{ $json.discovery.openApiJson }}", "type": "boolean" },
-            { "id": "f10", "name": "sitemapUrlCount", "value": "={{ $json.discovery.sitemapUrlCount || 0 }}", "type": "number" },
-            { "id": "f11", "name": "aiReadinessScore", "value": "={{ $json.signals.aiReadinessScore }}", "type": "number" },
-            { "id": "f12", "name": "isHiring", "value": "={{ $json.signals.isHiring }}", "type": "boolean" },
-            { "id": "f13", "name": "hasPricingPage", "value": "={{ $json.signals.hasPricingPage }}", "type": "boolean" },
-            { "id": "f14", "name": "isEnterpriseEmail", "value": "={{ $json.signals.isEnterpriseEmail }}", "type": "boolean" }
+            { "id": "sk1", "name": "status", "value": "skipped_personal_or_invalid", "type": "string" },
+            { "id": "sk2", "name": "domain", "value": "={{ $json.targetDomain }}", "type": "string" },
+            { "id": "sk3", "name": "email", "value": "={{ $json.email }}", "type": "string" },
+            { "id": "sk4", "name": "receivedAt", "value": "={{ $json.receivedAt }}", "type": "string" }
           ]
-        }
+        },
+        "options": {}
       },
-      "id": "format-lead",
-      "name": "Format Company & AI-Readiness",
+      "id": "set-skip-free",
+      "name": "Log Skipped Free Email",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [920, 320]
+      "position": [820, 700]
     },
     {
       "parameters": {},
       "id": "error-trigger",
-      "name": "On Enrichment Error",
+      "name": "On Workflow Error",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [240, 560]
+      "position": [100, 920]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "err-msg",
-              "name": "errorSummary",
-              "value": "={{ 'Domain Intel failed: ' + ($json.execution?.error?.message || 'Unknown error') }}",
-              "type": "string"
-            }
-          ]
-        }
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0000000000",
+          "mode": "id"
+        },
+        "text": "={{ `⚠️ *Domain Intel Enrichment Error*\\nWorkflow: ${$json.workflow?.name}\\nError: ${$json.execution?.error?.message || 'Unknown failure'}` }}",
+        "otherOptions": {}
       },
-      "id": "format-error",
-      "name": "Format Error Alert",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [460, 560]
+      "id": "slack-error-alert",
+      "name": "Slack — Alert Pipeline Failure",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [360, 920]
     }
   ],
   "connections": {
-    "When clicking 'Test workflow'": {
-      "main": [[{ "node": "Set Target Domain", "type": "main", "index": 0 }]]
+    "Inbound Lead Webhook": {
+      "main": [[{ "node": "Normalize & Filter Domain", "type": "main", "index": 0 }]]
     },
-    "Set Target Domain": {
-      "main": [[{ "node": "Analyze Domain (Domain Intel)", "type": "main", "index": 0 }]]
+    "SDR Lead Intake Form": {
+      "main": [[{ "node": "Normalize & Filter Domain", "type": "main", "index": 0 }]]
     },
-    "Analyze Domain (Domain Intel)": {
-      "main": [[{ "node": "Format Company & AI-Readiness", "type": "main", "index": 0 }]]
+    "Normalize & Filter Domain": {
+      "main": [[{ "node": "Corporate Domain?", "type": "main", "index": 0 }]]
     },
-    "On Enrichment Error": {
-      "main": [[{ "node": "Format Error Alert", "type": "main", "index": 0 }]]
+    "Corporate Domain?": {
+      "main": [
+        [{ "node": "Enrich via Domain Intel", "type": "main", "index": 0 }],
+        [{ "node": "Log Skipped Free Email", "type": "main", "index": 0 }]
+      ]
+    },
+    "Enrich via Domain Intel": {
+      "main": [[{ "node": "Compute ICP Score & Outreach Hook", "type": "main", "index": 0 }]]
+    },
+    "Compute ICP Score & Outreach Hook": {
+      "main": [[{ "node": "Route by ICP Tier", "type": "main", "index": 0 }]]
+    },
+    "Route by ICP Tier": {
+      "main": [
+        [
+          { "node": "Slack — Alert #hot-leads", "type": "main", "index": 0 },
+          { "node": "Google Sheets — Log Enriched CRM", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Google Sheets — Log Enriched CRM", "type": "main", "index": 0 }],
+        [{ "node": "Google Sheets — Log Enriched CRM", "type": "main", "index": 0 }]
+      ]
+    },
+    "Slack — Alert #hot-leads": {
+      "main": [[{ "node": "Gmail — Send SDR Brief", "type": "main", "index": 0 }]]
+    },
+    "On Workflow Error": {
+      "main": [[{ "node": "Slack — Alert Pipeline Failure", "type": "main", "index": 0 }]]
     }
   },
   "settings": {

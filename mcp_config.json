@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "domain-intel": {
-      "url": "https://mcp-domain-intel.nandaleoardana.workers.dev/mcp",
+      "url": "https://mcp-domain.novrana.com/mcp",
       "headers": {
         "Authorization": "Bearer ${MCP_API_KEY}"
       }

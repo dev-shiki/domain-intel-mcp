@@ -891,6 +891,24 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable: auth misconfigured",
             "content": {
@@ -1855,6 +1873,24 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable: auth misconfigured",
             "content": {
@@ -2752,6 +2788,24 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable: auth misconfigured",
             "content": {
@@ -2992,6 +3046,24 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service unavailable: auth misconfigured",
             "content": {
@@ -3135,6 +3207,24 @@
           },
           "415": {
             "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -3451,6 +3541,24 @@
           },
           "415": {
             "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests or subrequest budget reached",
             "content": {
               "application/json": {
                 "schema": {

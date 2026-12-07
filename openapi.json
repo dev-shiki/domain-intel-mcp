@@ -5,6 +5,11 @@
     "version": "2.0.0",
     "description": "Company, Shadow-SaaS, GEO AI-Readiness, Passive Security, Auto-Fix Kit & Competitor Intelligence API."
   },
+  "servers": [
+    {
+      "url": "https://domain.novrana.com"
+    }
+  ],
   "components": {
     "schemas": {},
     "parameters": {}

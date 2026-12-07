@@ -1,10 +1,8 @@
 {
   "mcpServers": {
     "domain-intel": {
-      "url": "https://mcp-domain.novrana.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${MCP_API_KEY}"
-      }
+      "type": "streamable-http",
+      "url": "https://mcp-domain.novrana.com/mcp"
     }
   }
 }
